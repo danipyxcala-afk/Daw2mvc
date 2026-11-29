@@ -68,13 +68,29 @@
         <!-- productos del pedido con sus cambios, solo sale en el detalle de un pedido -->
         <div class="bg-light rounded-4 p-4 p-sm-5 mt-5" id="detalle-pedidos" hidden>
             <h3 class="fs-5">Productos del pedido</h3>
-            <table class="table table-sm table-hover" id="detalle-ing-producto">
+            <!-- añadir un producto al pedido, el select lo rellena el JS con los productos de la API -->
+            <form class="row g-3 align-items-end mb-3" id="detalle-anadir-producto">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold" for="detalle-pedido-producto">Producto</label>
+                    <select class="form-select" id="detalle-pedido-producto" name="producto_id" required></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold" for="detalle-pedido-cantidad">Cantidad</label>
+                    <input class="form-control" type="number" id="detalle-pedido-cantidad" name="cantidad" min="1" max="99" value="1" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">Añadir al pedido</button>
+                </div>
+            </form>
+            <!-- la cantidad y el precio se pueden cambiar y se guardan con el boton de su fila -->
+            <table class="table table-sm table-hover align-middle" id="detalle-ing-producto">
                 <thead class="table-light">
                     <tr>
                         <th>Producto</th>
                         <th>Cantidad</th>
                         <th>Precio</th>
                         <th>Cambios de extras</th>
+                        <th>Acción</th>
                     </tr>
                 </thead>
                 <tbody>

@@ -179,6 +179,67 @@ class PedidosDAO
         return $id;
 
     }
+    public static function getDetalleById($id)
+    {
+        //Conexion a BBDD + Consulta
+        $con = DataBase::connect();
+        $stmt = $con->prepare("SELECT * FROM pedido_detalle WHERE id = ?");
+        // Esto asignara a cada ? el valor que queramos
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        $linea = $result->fetch_object("PedidoDetalle");
+        //Cerramos conexiones
+        $stmt->close();
+        $con->close();
+
+        return $linea ?: null;
+    }
+    // Desde el panel solo se cambia la cantidad y el precio de una linea
+    public static function updateDetalle($pedido_detalle)
+    {
+        //Conexion a BBDD + Consulta
+        $con = DataBase::connect();
+        $stmt = $con->prepare("UPDATE pedido_detalle SET precio_unitario = ?, cantidad = ?, subtotal = ? WHERE id = ?");
+        // Obtenemos los valores del objeto pedido_detalle
+        $precio_unitario = $pedido_detalle->getPrecioUnitario();
+        $cantidad = $pedido_detalle->getCantidad();
+        $subtotal = $pedido_detalle->getSubtotal();
+        $id = $pedido_detalle->getId();
+        // didi significa double int double int
+        $stmt->bind_param("didi", $precio_unitario, $cantidad, $subtotal, $id);
+        $stmt->execute();
+        // Filas cambiadas (ojo: da 0 si se guardan los mismos datos que ya tenía)
+        $filas = $stmt->affected_rows;
+        // Cerramos la conexión
+        $stmt->close();
+        $con->close();
+
+        return $filas;
+    }
+    // Vuelve a sumar las lineas del pedido y cambia su subtotal y su total
+    public static function recalcularTotales($pedido_id)
+    {
+        //Conexion a BBDD + Consulta de la suma de las lineas
+        $con = DataBase::connect();
+        //coalesce devuelve el primer valor que no sea null
+        $stmt = $con->prepare("SELECT COALESCE(SUM(subtotal), 0) AS suma FROM pedido_detalle WHERE pedido_id = ?");
+        $stmt->bind_param("i", $pedido_id);
+        $stmt->execute();
+        $suma = $stmt->get_result()->fetch_assoc()['suma'];
+        $stmt->close();
+
+        // Ojo: no hay columna envio, asi que al total se le suma la diferencia y el envio se queda como estaba
+        // total va antes que subtotal porque usa el subtotal viejo (MySQL los cambia en orden)
+        $stmt = $con->prepare("UPDATE pedidos SET total = total + (? - subtotal), subtotal = ? WHERE id = ?");
+        // ddi significa double double int
+        $stmt->bind_param("ddi", $suma, $suma, $pedido_id);
+        $stmt->execute();
+        // Cerramos la conexión
+        $stmt->close();
+        $con->close();
+    }
     public static function deleteDetalle($id)
     {
         //Conexion a BBDD + Consulta
@@ -241,6 +302,18 @@ class PedidosDAO
         $stmt->close();
         $con->close();
 
+    }
+    // Borra todos los cambios de una linea; hace falta antes de borrar la linea porque la FK no tiene ON DELETE CASCADE
+    public static function deleteIngredientesDeLinea($pedido_detalle_id)
+    {
+        //Conexion a BBDD + Consulta
+        $con = DataBase::connect();
+        $stmt = $con->prepare("DELETE FROM pedido_detalle_ingrediente WHERE pedido_detalle_id = ?");
+        $stmt->bind_param("i", $pedido_detalle_id);
+        $stmt->execute();
+        // Cerramos la conexión
+        $stmt->close();
+        $con->close();
     }
     public static function deleteIngredienteDetalle($id)
     {

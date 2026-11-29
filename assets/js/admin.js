@@ -18,6 +18,19 @@ class AdministradorVistas {
     //los select del formulario de producto-ingredientes
     this.rellenarSelect("productos", "#nuevo-pi-producto");
     this.rellenarSelect("ingredientes", "#nuevo-pi-ingrediente");
+    //el select para añadir productos a un pedido, en su detalle
+    this.rellenarSelect("productos", "#detalle-pedido-producto");
+    //añadir un producto al pedido que esta abierto en el detalle
+    const formPedido = document.querySelector("#detalle-anadir-producto");
+    formPedido.addEventListener("submit", (e) => {
+      //evita que el formulario recargue la pagina
+      e.preventDefault();
+      const datos = Object.fromEntries(new FormData(formPedido));
+      datos.pedido_id = this.pedidoAbierto;
+      enviarPost("pedidoDetalle", datos).then((ok) => {
+        if (ok) this.recargarPedido();
+      });
+    });
 
     //querySelectorAll devuelve todos los elementos que cumplen el selector (aqui, solo los del menu admin)
     this.enlaces = document.querySelectorAll("#menu-admin a[data-view]");
@@ -357,6 +370,7 @@ class AdministradorVistas {
       case "productos":
         this.cargarProductos();
         this.rellenarSelect("productos", "#nuevo-pi-producto");
+        this.rellenarSelect("productos", "#detalle-pedido-producto");
         break;
       case "categorias":
         this.cargarCategorias();
@@ -375,6 +389,11 @@ class AdministradorVistas {
         this.cargarUsuarios();
         break;
     }
+  }
+  //despues de cambiar una linea: se repinta el detalle del pedido y la tabla de pedidos, porque cambia el total
+  recargarPedido() {
+    this.verDetalle("pedidos", this.pedidoAbierto);
+    this.cargarPedidos();
   }
   //abre un registro en un formulario; solo se puede guardar en las tablas editables
   verDetalle(tabla, id) {
@@ -486,6 +505,8 @@ class AdministradorVistas {
         //en el detalle de un pedido salen sus productos y los cambios de cada uno
         if (r.detalle) {
           divTablaPedidos.hidden = false;
+          //se guarda el id para el formulario de añadir y para repintar despues de un cambio
+          this.pedidoAbierto = id;
           const tbodytabla = document.querySelector(
             "#detalle-ing-producto tbody",
           );
@@ -493,8 +514,9 @@ class AdministradorVistas {
           r.detalle.forEach((linea) => {
             const tr = document.createElement("tr");
             crearCelda(tr, linea.nombre_producto);
-            crearCelda(tr, linea.cantidad);
-            crearCelda(tr, linea.precio_unitario);
+            //cantidad y precio van en inputs para poder cambiarlos
+            const cantidad = this.crearInputLinea(tr, linea.cantidad, "1");
+            const precio = this.crearInputLinea(tr, linea.precio_unitario, "0.01");
 
             //texto con los cambios de esa linea: "- Cebolla + Queso cheddar"
             let cambios = "";
@@ -507,6 +529,34 @@ class AdministradorVistas {
               }
             });
             crearCelda(tr, cambios);
+
+            //botones de la linea: Guardar manda la cantidad y el precio, Quitar la borra
+            const td = document.createElement("td");
+            td.className = "text-nowrap";
+            const guardar = document.createElement("button");
+            guardar.type = "button";
+            guardar.className = "btn btn-sm btn-outline-primary me-1";
+            guardar.textContent = "Guardar";
+            guardar.addEventListener("click", () => {
+              enviarPut("pedidoDetalle", linea.id, {
+                cantidad: cantidad.value,
+                precio_unitario: precio.value,
+              }).then((ok) => {
+                if (ok) this.recargarPedido();
+              });
+            });
+            const quitar = document.createElement("button");
+            quitar.type = "button";
+            quitar.className = "btn btn-sm btn-outline-danger";
+            quitar.textContent = "Quitar";
+            quitar.addEventListener("click", () => {
+              if (!confirm(`¿Quitar ${linea.nombre_producto} del pedido?`)) return;
+              enviarDelete("pedidoDetalle", `id=${linea.id}`).then((ok) => {
+                if (ok) this.recargarPedido();
+              });
+            });
+            td.append(guardar, quitar);
+            tr.append(td);
 
             tbodytabla.append(tr);
           });
@@ -588,6 +638,20 @@ class AdministradorVistas {
     //se marca despues del bucle, cuando las opciones ya existen
     select.value = valor ?? "";
     return select;
+  }
+  //crea un input de numero dentro de una celda y lo devuelve para leer su valor al guardar
+  crearInputLinea(tr, valor, paso) {
+    const td = document.createElement("td");
+    const input = document.createElement("input");
+    input.type = "number";
+    input.className = "form-control form-control-sm";
+    input.min = "0";
+    //step 1 solo deja enteros, 0.01 deja centimos
+    input.step = paso;
+    input.value = valor;
+    td.append(input);
+    tr.append(td);
+    return input;
   }
   //crea el boton Detalle y lo añade a la fila
   crearBotonDetalle(tr, tabla, id) {

@@ -989,6 +989,129 @@ class ApiController
         }
     }
 
+    //API de las lineas de un pedido: añadir un producto, cambiar cantidad o precio y quitarlo
+    public function pedidoDetalle()
+    {
+        $this->checkUser();
+
+        //segun el metodo de la peticion se añade, se modifica o se quita
+        switch ($metodo = $_SERVER['REQUEST_METHOD']) {
+            //añadir un producto a un pedido
+            case 'POST':
+                //leer el JSON que manda el fetch (con JSON $_POST llega vacio)
+                $datos = json_decode(file_get_contents('php://input'));
+                //el ?? "" es por si no llega el campo, asi trim no da aviso
+                $pedido_id = trim($datos->pedido_id ?? "");
+                $producto_id = trim($datos->producto_id ?? "");
+                $cantidad = trim($datos->cantidad ?? "");
+
+                //Comprobar los campos y guardar todos los errores juntos
+                $errores = [];
+                if (filter_var($pedido_id, FILTER_VALIDATE_INT) === false || !PedidosDAO::getById($pedido_id)) {
+                    $errores[] = "El pedido no existe.";
+                }
+                //el producto se busca para copiar su nombre y su precio de ahora, como al comprar
+                $producto = null;
+                if (filter_var($producto_id, FILTER_VALIDATE_INT) !== false) {
+                    $producto = ProductosDAO::getById($producto_id);
+                }
+                if (!$producto) {
+                    $errores[] = "El producto no existe.";
+                }
+                if (filter_var($cantidad, FILTER_VALIDATE_INT) === false || $cantidad < 1 || $cantidad > 99) {
+                    $errores[] = "La cantidad tiene que ser un número entero entre 1 y 99.";
+                }
+
+                //Si hay errores devolvemos 400 con todos y paramos
+                if (count($errores) > 0) {
+                    http_response_code(400);
+                    echo json_encode(["error" => implode(' ', $errores)]);
+                    break;
+                }
+
+                //crear la linea sin id porque lo pone la BBDD; el subtotal es precio por cantidad
+                $linea = new PedidoDetalle(
+                    null,
+                    $pedido_id,
+                    $producto_id,
+                    $producto->getNombre(),
+                    $producto->getPrecio(),
+                    $cantidad,
+                    $producto->getPrecio() * $cantidad
+                );
+                $id = PedidosDAO::insertDetalle($linea);
+                //el pedido cambia de precio, se vuelve a calcular su total
+                PedidosDAO::recalcularTotales($pedido_id);
+                http_response_code(201);
+                echo json_encode(["ok" => true, "id" => $id]);
+                break;
+            //cambiar la cantidad y el precio de una linea
+            case 'PUT':
+                //leer el JSON que manda el fetch (con JSON $_POST llega vacio)
+                $datos = json_decode(file_get_contents('php://input'));
+                //sin id no sabemos que linea cambiar
+                if (!isset($_GET['id'])) {
+                    http_response_code(400);
+                    echo json_encode(["error" => "Falta el id"]);
+                    break;
+                }
+                //pedir a bd y si llega null que salga y pare la ejecucion del update
+                $linea = PedidosDAO::getDetalleById($_GET['id']);
+                if (!$linea) {
+                    http_response_code(404);
+                    echo json_encode(["error" => "Línea del pedido no encontrada"]);
+                    break;
+                }
+                $cantidad = trim($datos->cantidad ?? "");
+                $precio = trim($datos->precio_unitario ?? "");
+
+                //Comprobar los campos y guardar todos los errores juntos
+                $errores = [];
+                if (filter_var($cantidad, FILTER_VALIDATE_INT) === false || $cantidad < 1 || $cantidad > 99) {
+                    $errores[] = "La cantidad tiene que ser un número entero entre 1 y 99.";
+                }
+                if (!is_numeric($precio) || $precio < 0 || $precio >= 100000000) {
+                    $errores[] = "El precio tiene que ser un número positivo (con punto, no coma).";
+                }
+                if (count($errores) > 0) {
+                    http_response_code(400);
+                    echo json_encode(["error" => implode(' ', $errores)]);
+                    break;
+                }
+
+                //cambiar los datos en el objeto y guardarlo
+                $linea->setCantidad($cantidad);
+                $linea->setPrecioUnitario($precio);
+                $linea->setSubtotal($precio * $cantidad);
+                PedidosDAO::updateDetalle($linea);
+                PedidosDAO::recalcularTotales($linea->getPedidoId());
+                echo json_encode(["ok" => true]);
+                break;
+            //quitar una linea del pedido
+            case 'DELETE':
+                if (!isset($_GET['id'])) {
+                    http_response_code(400);
+                    echo json_encode(["error" => "Falta el id"]);
+                    break;
+                }
+                $linea = PedidosDAO::getDetalleById($_GET['id']);
+                if (!$linea) {
+                    http_response_code(404);
+                    echo json_encode(["error" => "Línea del pedido no encontrada"]);
+                    break;
+                }
+                //Ojo: primero sus extras y quitados, si no la BBDD no deja borrar la linea
+                PedidosDAO::deleteIngredientesDeLinea($linea->getId());
+                PedidosDAO::deleteDetalle($linea->getId());
+                PedidosDAO::recalcularTotales($linea->getPedidoId());
+                echo json_encode(["ok" => true]);
+                break;
+            default:
+                $this->noMetodo();
+                break;
+        }
+    }
+
     //si no es admin responde 403 y el exit para todo el script
     private function checkUser()
     {
