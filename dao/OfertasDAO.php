@@ -134,8 +134,56 @@ class OfertasDAO
 
         return $codigos;
     }
+    // Ofertas activas y dentro de sus fechas, para la pagina de ofertas y el carrito
+    public static function getActivas()
+    {
+        //Conexion a BBDD + Consulta
+        $con = DataBase::connect();
+        //FIELD ordena por el tipo en ese orden: primero los combos, luego 2x1, descuentos y codigos
+        $stmt = $con->prepare("SELECT * FROM ofertas WHERE activa = 1 AND fecha_inicio <= NOW() AND (fecha_fin IS NULL OR fecha_fin >= NOW()) ORDER BY FIELD(tipo, 'combo', '2x1', 'descuento', 'codigo'), id");
+        $stmt->execute();
+        $result = $stmt->get_result();
 
-    //  Tabla oferta_producto 
+        $ofertas = [];
+        while ($oferta = $result->fetch_object("Ofertas")) {
+            $ofertas[] = $oferta;
+        }
+        //Cerramos conexiones
+        $stmt->close();
+        $con->close();
+
+        return $ofertas;
+    }
+
+    //  Tabla oferta_producto
+
+    // Productos activos de una oferta con su nombre, precio e imagen (JOIN con productos)
+    public static function getProductosByOferta($oferta_id)
+    {
+        //Conexion a BBDD + Consulta
+        $con = DataBase::connect();
+        $stmt = $con->prepare(
+            "SELECT p.id, p.nombre, p.precio, p.imagen
+             FROM oferta_producto op
+             INNER JOIN productos p ON p.id = op.producto_id
+             WHERE op.oferta_id = ? AND p.activo = 1
+             ORDER BY p.id"
+        );
+        // Esto asignara a cada ? el valor que queramos
+        $stmt->bind_param("i", $oferta_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        // fetch_assoc porque mezcla datos de dos tablas
+        $productos = [];
+        while ($producto = $result->fetch_assoc()) {
+            $productos[] = $producto;
+        }
+        //Cerramos conexiones
+        $stmt->close();
+        $con->close();
+        return $productos;
+    }
 
     public static function getByOferta($oferta_id)
     {

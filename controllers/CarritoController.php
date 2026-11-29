@@ -31,6 +31,8 @@ class CarritoController
         $iva = $totales['iva'];
         $envio = $totales['envio'];
         $descuento = $totales['descuento'];
+        //nombres de las ofertas que se han aplicado, para enseñarlos en el resumen
+        $ofertasAplicadas = $totales['ofertas'];
         $total = $totales['total'];
 
         $view = "views/carrito/carrito.php";
@@ -215,11 +217,14 @@ class CarritoController
         $envio = $subtotal > 50 ? 0 : 5;
         $subtotal = $subtotal / 1.10;
 
-        $descuento = 0;
+        //primero las ofertas que se aplican solas (combo, 2x1 y descuento)
+        $ofertas = $this->calcularOfertas($carrito);
+        $descuento = $ofertas['descuento'];
+        //el codigo promocional se aplica sobre lo que queda despues de las ofertas
         if (isset($codigo)) {
             $oferta = $this->buscarCodigo($codigo);
             if ($oferta) {
-                $descuento = ($subtotal + $iva) * $oferta->getValor() / 100;
+                $descuento += ($subtotal + $iva - $descuento) * $oferta->getValor() / 100;
             }
         }
 
@@ -230,8 +235,68 @@ class CarritoController
             'iva' => $iva,
             'envio' => $envio,
             'descuento' => $descuento,
+            'ofertas' => $ofertas['aplicadas'],
             'total' => $total
         ];
+    }
+
+    //descuento de las ofertas que se aplican solas; cada unidad entra en una sola oferta
+    //getActivas las da en orden: primero combos, luego 2x1 y luego descuentos
+    private function calcularOfertas($carrito)
+    {
+        //unidades de cada producto en el carrito, sumando las lineas con distintos extras
+        $unidades = [];
+        foreach ($carrito as $linea) {
+            $unidades[$linea['id']] = ($unidades[$linea['id']] ?? 0) + $linea['cantidad'];
+        }
+
+        $descuento = 0;
+        $aplicadas = [];
+        foreach (OfertasDAO::getActivas() as $oferta) {
+            $productos = OfertasDAO::getProductosByOferta($oferta->getId());
+            $descuentoOferta = 0;
+
+            //COMBO: cuantos menus completos hay (el producto que menos unidades tenga manda)
+            if ($oferta->getTipo() === 'combo' && count($productos) > 0) {
+                $menus = PHP_INT_MAX;
+                foreach ($productos as $producto) {
+                    $menus = min($menus, $unidades[$producto['id']] ?? 0);
+                }
+                $precioSuelto = array_sum(array_column($productos, 'precio'));
+                if ($menus > 0 && $precioSuelto > $oferta->getValor()) {
+                    $descuentoOferta = $menus * ($precioSuelto - $oferta->getValor());
+                    //las unidades usadas en los menus ya no entran en otras ofertas
+                    foreach ($productos as $producto) {
+                        $unidades[$producto['id']] -= $menus;
+                    }
+                }
+            }
+
+            //2x1: de cada dos unidades del mismo producto una es gratis (floor redondea hacia abajo)
+            if ($oferta->getTipo() === '2x1') {
+                foreach ($productos as $producto) {
+                    $gratis = floor(($unidades[$producto['id']] ?? 0) / 2);
+                    if ($gratis > 0) {
+                        $descuentoOferta += $gratis * $producto['precio'];
+                        $unidades[$producto['id']] -= $gratis * 2;
+                    }
+                }
+            }
+
+            //DESCUENTO: el porcentaje sobre el precio de las unidades que quedan (los extras no tienen descuento)
+            if ($oferta->getTipo() === 'descuento') {
+                foreach ($productos as $producto) {
+                    $cuantas = $unidades[$producto['id']] ?? 0;
+                    $descuentoOferta += $cuantas * $producto['precio'] * $oferta->getValor() / 100;
+                }
+            }
+
+            if ($descuentoOferta > 0) {
+                $descuento += $descuentoOferta;
+                $aplicadas[] = $oferta->getNombre();
+            }
+        }
+        return ['descuento' => $descuento, 'aplicadas' => $aplicadas];
     }
     public function getMetodosPago()
     {

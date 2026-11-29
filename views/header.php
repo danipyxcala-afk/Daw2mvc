@@ -10,6 +10,7 @@
         <nav class="d-none d-lg-flex gap-5">
             <a href="<?= url ?>index.php?controller=home" class="fw-bold fs-5 py-2">Inicio</a>
             <a href="<?= url ?>index.php?controller=productos" class="fw-bold fs-5 py-2">Carta</a>
+            <a href="<?= url ?>index.php?controller=ofertas" class="fw-bold fs-5 py-2">Ofertas</a>
         </nav>
 
         <div class="col d-flex justify-content-end align-items-center gap-2">
@@ -63,6 +64,7 @@
 
                     <a href="<?= url ?>index.php?controller=home" class="py-2">Inicio</a>
                     <a href="<?= url ?>index.php?controller=productos" class="py-2">Carta</a>
+                    <a href="<?= url ?>index.php?controller=ofertas" class="py-2">Ofertas</a>
 
                     <?php if (isset($_SESSION['usuario'])) { ?>
                         <a href="<?= url ?>index.php?controller=user" class="py-2">Mi cuenta</a>

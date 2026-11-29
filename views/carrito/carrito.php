@@ -141,6 +141,13 @@
                             <dt>Descuento</dt>
                             <dd><?= (float) $descuento > 0 ? '−' : '' ?><?= precio($descuento) ?></dd>
                         </div>
+                        <!-- ofertas que el carrito ha detectado solo -->
+                        <?php if (count($ofertasAplicadas) > 0) { ?>
+                            <div class="carrito__fila small">
+                                <dt>Ofertas</dt>
+                                <dd><?= texto(implode(', ', $ofertasAplicadas)) ?></dd>
+                            </div>
+                        <?php } ?>
                         <div class="carrito__fila carrito__fila--total">
                             <dt>Total</dt>
                             <dd><?= precio($total) ?></dd>

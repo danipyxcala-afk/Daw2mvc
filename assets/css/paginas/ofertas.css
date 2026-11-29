@@ -1,0 +1,96 @@
+/* PÁGINA DE OFERTAS (views/ofertas/index.php)
+   Cada oferta lleva .oferta y una variante según su tipo: oferta--combo, oferta--2x1, oferta--descuento u oferta--codigo.
+   El tipo lo pone PHP, por eso no aparecen escritas tal cual en la vista: class="oferta oferta--<?= tipo ?>" */
+
+/* Lo que comparten todas: al pasar el ratón sube un poco, como las tarjetas de la carta */
+.oferta {
+    transition: transform .15s ease;
+}
+
+.oferta:hover {
+    transform: translateY(-4px);
+}
+
+/* COMBO: azul oscuro y texto blanco */
+.oferta--combo {
+    background-color: var(--azul-oscuro);
+    color: var(--blanco);
+}
+
+/* 2x1: azul claro y texto blanco */
+.oferta--2x1 {
+    background-color: var(--azul-claro);
+    color: var(--blanco);
+}
+
+/* DESCUENTO: azul medio y texto blanco */
+.oferta--descuento {
+    background-color: var(--azul-medio);
+    color: var(--blanco);
+}
+
+/* CÓDIGO: azul suave con borde discontinuo, como un cupón recortable */
+.oferta--codigo {
+    background-color: var(--azul-suave);
+    border: 3px dashed var(--azul-claro);
+}
+
+/* En las cajas oscuras el botón azul se pone blanco para que se vea */
+.oferta--combo .boton--primario,
+.oferta--2x1 .boton--primario {
+    background-color: var(--blanco);
+    color: var(--azul-oscuro);
+}
+
+.oferta--combo .boton--primario:hover,
+.oferta--2x1 .boton--primario:hover {
+    background-color: var(--azul-suave);
+}
+
+.oferta--descuento .boton--borde {
+    border-color: var(--blanco);
+    color: var(--blanco);
+}
+
+/* Texto pequeño en mayúsculas encima del nombre del combo */
+.oferta__tipo {
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--azul-suave);
+}
+
+/* La etiqueta enorme: "2x1" o "-15%". Con clamp es más pequeña en el móvil */
+.oferta__etiqueta {
+    font-size: clamp(56px, 6vw + 24px, 96px);
+    font-weight: 900;
+    line-height: 1;
+}
+
+/* Precio de los productos sueltos, tachado y más apagado */
+.oferta__tachado {
+    color: var(--gris-texto);
+}
+
+/* Fotos de los productos: fondo claro para que se vean sobre el azul */
+.oferta__foto {
+    background-color: var(--blanco);
+    max-width: 100%;
+    height: auto;
+}
+
+/* Cada producto del 2x1 en su cajita blanca semitransparente */
+.oferta__producto {
+    background-color: rgba(255, 255, 255, .15);
+}
+
+.oferta__miniatura {
+    background-color: var(--blanco);
+}
+
+/* El código del cupón, grande y con letra separada para leerlo bien */
+.oferta__codigo {
+    background-color: var(--blanco);
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: .15em;
+}
