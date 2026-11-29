@@ -13,7 +13,11 @@ class AdministradorVistas {
     this.cargarPedidos();
     this.cargarProductos();
     this.cargarUsuarios();
+    this.cargarProductoIngredientes();
     this.cargarSesion();
+    //los select del formulario de producto-ingredientes
+    this.rellenarSelect("productos", "#nuevo-pi-producto");
+    this.rellenarSelect("ingredientes", "#nuevo-pi-ingrediente");
 
     //querySelectorAll devuelve todos los elementos que cumplen el selector (aqui, solo los del menu admin)
     this.enlaces = document.querySelectorAll("#menu-admin a[data-view]");
@@ -234,6 +238,54 @@ class AdministradorVistas {
     );
   }
 
+  //pinta que ingredientes lleva cada producto; no tiene Detalle porque no hay un solo id, tiene Quitar
+  cargarProductoIngredientes() {
+    this.cargarTabla("productoIngredientes", (pi) => {
+      const tr = document.createElement("tr");
+      crearCelda(tr, pi.producto_id);
+      crearCelda(tr, pi.producto);
+      crearCelda(tr, pi.ingrediente);
+      //en la BBDD cantidad 0 es un extra; cualquier otra cantidad es que lo lleva el producto
+      crearCelda(tr, Number(pi.cantidad) > 0 ? "Lo lleva" : "Extra");
+      //boton para quitar este ingrediente del producto
+      const td = document.createElement("td");
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "btn btn-sm btn-outline-danger";
+      boton.textContent = "Quitar";
+      boton.addEventListener("click", () => {
+        //confirm pregunta antes de borrar: da true si se pulsa Aceptar
+        if (!confirm(`¿Quitar ${pi.ingrediente} de ${pi.producto}?`)) return;
+        //los dos id van en la URL porque la clave son los dos juntos
+        enviarDelete(
+          "productoIngredientes",
+          `producto_id=${pi.producto_id}&ingrediente_id=${pi.ingrediente_id}`,
+        ).then((ok) => {
+          if (ok) this.cargarProductoIngredientes();
+        });
+      });
+      td.append(boton);
+      tr.append(td);
+      return tr;
+    });
+  }
+
+  //rellena un select con los registros de una tabla: el id como valor y "id - nombre" como texto
+  rellenarSelect(tabla, selector) {
+    fetch(`index.php?controller=api&action=${tabla}`)
+      .then((respuesta) => respuesta.json())
+      .then((r) => {
+        //map saca un option por cada registro
+        const opciones = r.map((datos) => {
+          const option = document.createElement("option");
+          option.value = datos.id;
+          option.textContent = `${datos.id} - ${datos.nombre}`;
+          return option;
+        });
+        document.querySelector(selector).replaceChildren(...opciones);
+      });
+  }
+
   //crea una fila con una celda por cada valor y el boton de detalle
   crearFila(tabla, id, valores) {
     const tr = document.createElement("tr");
@@ -301,14 +353,20 @@ class AdministradorVistas {
   //vuelve a pedir y pintar solo una tabla, sin recargar la pagina
   recargarTabla(tabla) {
     switch (tabla) {
+      //productos e ingredientes tambien refrescan su select del formulario de producto-ingredientes
       case "productos":
         this.cargarProductos();
+        this.rellenarSelect("productos", "#nuevo-pi-producto");
         break;
       case "categorias":
         this.cargarCategorias();
         break;
       case "ingredientes":
         this.cargarIngredientes();
+        this.rellenarSelect("ingredientes", "#nuevo-pi-ingrediente");
+        break;
+      case "productoIngredientes":
+        this.cargarProductoIngredientes();
         break;
       case "ofertas":
         this.cargarOfertas();
@@ -579,6 +637,21 @@ function enviarPost(tabla, datos) {
       //catch salta si falla la conexion o la respuesta no es JSON
       .catch(() => alert("No se ha podido conectar con el servidor"))
   );
+}
+//borra un registro en la API; parametros son los id para la URL ("producto_id=1&ingrediente_id=2")
+function enviarDelete(tabla, parametros) {
+  //igual que enviarPut pero con DELETE y sin cuerpo: los datos van en la URL
+  return fetch(`index.php?controller=api&action=${tabla}&${parametros}`, {
+    method: "DELETE",
+  })
+    .then((respuesta) => respuesta.json())
+    .then((resultado) => {
+      //la API manda ok si se ha borrado y error si no
+      if (!resultado.ok) alert(resultado.error);
+      return resultado.ok;
+    })
+    //catch salta si falla la conexion o la respuesta no es JSON
+    .catch(() => alert("No se ha podido conectar con el servidor"));
 }
 //envia los cambios de un registro a la API; devuelve true si se ha guardado
 function enviarPut(tabla, id, datos) {

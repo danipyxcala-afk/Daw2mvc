@@ -913,6 +913,82 @@ class ApiController
         }
     }
 
+    //API de la tabla producto_ingrediente: que ingredientes lleva cada producto
+    public function productoIngredientes()
+    {
+        $this->checkUser();
+
+        //segun el metodo de la peticion se ve, se añade o se quita
+        switch ($metodo = $_SERVER['REQUEST_METHOD']) {
+            //visualizar, toda la tabla con los nombres
+            case 'GET':
+                echo json_encode(IngredientesDAO::getAllProductosJson());
+                break;
+            //añadir un ingrediente a un producto
+            case 'POST':
+                //leer el JSON que manda el fetch (con JSON $_POST llega vacio)
+                $datos = json_decode(file_get_contents('php://input'));
+                //el ?? "" es por si no llega el campo, asi trim no da aviso
+                $producto_id = trim($datos->producto_id ?? "");
+                $ingrediente_id = trim($datos->ingrediente_id ?? "");
+                $cantidad = trim($datos->cantidad ?? "");
+
+                //Comprobar los campos y guardar todos los errores juntos
+                $errores = [];
+                if (filter_var($producto_id, FILTER_VALIDATE_INT) === false || !ProductosDAO::getById($producto_id)) {
+                    $errores[] = "El producto no existe.";
+                }
+                if (filter_var($ingrediente_id, FILTER_VALIDATE_INT) === false || !IngredientesDAO::getById($ingrediente_id)) {
+                    $errores[] = "El ingrediente no existe.";
+                }
+                //la cantidad puede ser 0: es un extra que el cliente puede añadir
+                if (!is_numeric($cantidad) || $cantidad < 0 || $cantidad >= 100000000) {
+                    $errores[] = "La cantidad tiene que ser un número positivo (con punto, no coma).";
+                }
+
+                //Si hay errores devolvemos 400 con todos y paramos
+                if (count($errores) > 0) {
+                    http_response_code(400);
+                    echo json_encode(["error" => implode(' ', $errores)]);
+                    break;
+                }
+
+                //crear el objeto con los datos, aqui no hay id porque la clave son los dos id juntos
+                $productoIngrediente = new ProductoIngrediente($producto_id, $ingrediente_id, $cantidad);
+
+                //Guardar en BBDD, 201 si va bien y 409 si esa pareja ya existe (es la clave primaria)
+                try {
+                    IngredientesDAO::insertProducto($productoIngrediente);
+                    http_response_code(201);
+                    echo json_encode(["ok" => true]);
+                } catch (mysqli_sql_exception $e) {
+                    http_response_code(409);
+                    echo json_encode(["error" => "Ese producto ya tiene ese ingrediente."]);
+                }
+                break;
+            //quitar un ingrediente de un producto
+            case 'DELETE':
+                //los dos id van en la URL: &producto_id=1&ingrediente_id=2
+                if (!isset($_GET['producto_id']) || !isset($_GET['ingrediente_id'])) {
+                    http_response_code(400);
+                    echo json_encode(["error" => "Faltan el producto o el ingrediente"]);
+                    break;
+                }
+                //deleteProducto devuelve las filas borradas, si es 0 es que no existia
+                $filas = IngredientesDAO::deleteProducto($_GET['producto_id'], $_GET['ingrediente_id']);
+                if ($filas === 0) {
+                    http_response_code(404);
+                    echo json_encode(["error" => "Ese producto no tiene ese ingrediente"]);
+                    break;
+                }
+                echo json_encode(["ok" => true]);
+                break;
+            default:
+                $this->noMetodo();
+                break;
+        }
+    }
+
     //si no es admin responde 403 y el exit para todo el script
     private function checkUser()
     {

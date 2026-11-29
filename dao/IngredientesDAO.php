@@ -156,6 +156,32 @@ class IngredientesDAO
         $con->close();
         return $ingredientes;
     }
+    // Toda la tabla producto_ingrediente con el nombre del producto y del ingrediente (para la pantalla del panel)
+    public static function getAllProductosJson()
+    {
+        //Conexion a BBDD + Consulta
+        $con = DataBase::connect();
+        //JOIN con las dos tablas para sacar los nombres, no solo los id
+        $stmt = $con->prepare(
+            "SELECT pi.producto_id, p.nombre AS producto, pi.ingrediente_id, i.nombre AS ingrediente, pi.cantidad
+             FROM producto_ingrediente pi
+             INNER JOIN productos p ON p.id = pi.producto_id
+             INNER JOIN ingredientes i ON i.id = pi.ingrediente_id
+             ORDER BY pi.producto_id, i.id"
+        );
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        // Creamos Array guardar datos (fetch_assoc porque mezcla datos de tres tablas)
+        $filas = [];
+        while ($fila = $result->fetch_assoc()) {
+            $filas[] = $fila;
+        }
+        //Cerramos conexiones
+        $stmt->close();
+        $con->close();
+        return $filas;
+    }
     public static function insertProducto($producto_ingrediente)
     {
         //Conexion a BBDD + Consulta

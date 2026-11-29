@@ -5,6 +5,7 @@
         <a href="#" data-view="pedidos">Pedidos</a>
         <a href="#" data-view="productos">Productos</a>
         <a href="#" data-view="ingredientes">Ingredientes</a>
+        <a href="#" data-view="productoIngredientes">Producto-ingredientes</a>
         <a href="#" data-view="categorias">Categorias</a>
         <a href="#" data-view="ofertas">Ofertas</a>
         <a href="#" data-view="usuarios">Usuarios</a>
@@ -320,6 +321,53 @@
                     <th scope="col" data-ordenar role="button">Nombre</th>
                     <th scope="col" data-ordenar role="button">Precio_extra</th>
                     <th scope="col">Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+
+            </tbody>
+        </table>
+    </section>
+    <!-- pantalla de producto-ingredientes, hidden la esconde hasta que se pulsa en el menu -->
+    <section data-view="productoIngredientes" hidden>
+        <!-- boton que enseña/oculta el formulario de añadir -->
+        <div>
+            <button type="button" class="btn btn-primary mb-3" data-nuevo="productoIngredientes">Añadir ingrediente a un producto</button>
+        </div>
+        <!-- formulario de añadir, los select los rellena el JS con los productos e ingredientes de la API -->
+        <form class="row g-3 bg-light rounded-4 p-4 mb-3" data-crear="productoIngredientes" hidden>
+            <div class="col-md-5">
+                <label class="form-label fw-bold" for="nuevo-pi-producto">Producto</label>
+                <select class="form-select" id="nuevo-pi-producto" name="producto_id" required></select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-bold" for="nuevo-pi-ingrediente">Ingrediente</label>
+                <select class="form-select" id="nuevo-pi-ingrediente" name="ingrediente_id" required></select>
+            </div>
+            <!-- en la BBDD se guarda como cantidad: 1 si lo lleva el producto y 0 si es un extra que se puede añadir pagando -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold" for="nuevo-pi-cantidad">Tipo</label>
+                <select class="form-select" id="nuevo-pi-cantidad" name="cantidad">
+                    <option value="1">Lo lleva el producto</option>
+                    <option value="0">Extra que se puede añadir</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+        <!-- buscador de la tabla -->
+        <label for="filtrar-productoIngredientes">Filtrar producto-ingredientes</label>
+        <input type="search" id="filtrar-productoIngredientes" data-filtro="productoIngredientes" class="form-control mb-3">
+        <!-- tabla, pulsando la cabecera se ordena y el JS rellena el tbody -->
+        <table id="productoIngredientes" class="table">
+            <thead>
+                <tr>
+                    <th scope="col" data-ordenar role="button">Id producto</th>
+                    <th scope="col" data-ordenar role="button">Producto</th>
+                    <th scope="col" data-ordenar role="button">Ingrediente</th>
+                    <th scope="col" data-ordenar role="button">Tipo</th>
+                    <th scope="col">Acción</th>
                 </tr>
             </thead>
             <tbody>
