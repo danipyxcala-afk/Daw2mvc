@@ -10,7 +10,7 @@ header.sticky-top {
 
 /* Gris semitransparente y blur: difumina lo que pasa por detrás al hacer scroll */
 .encabezado {
-    background-color: rgba(169, 169, 169, .5);
+    background-color: rgb(255 255 255 / 58%);
     backdrop-filter: blur(10px);
 }
 

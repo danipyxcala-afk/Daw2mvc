@@ -35,8 +35,8 @@ class ProductosController
 
         $listadoProductos = $this->quitarCategoriasInactivas($listadoProductos);
 
-        $view = "views/productos/carta.php";
-        include_once 'views/main.php';
+                $view = "views/productos/carta.php";
+                include_once 'views/main.php';
     }
 
     public function carta()
