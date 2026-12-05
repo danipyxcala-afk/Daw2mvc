@@ -11,14 +11,14 @@
     <!-- Filtros: cada píldora es un enlace a la carta filtrada por su categoría -->
     <nav class="d-flex flex-wrap gap-2">
         <a href="<?= url ?>index.php?controller=productos&action=carta&pildora=Todo"
-            class="boton boton--filtro <?= ($_GET['pildora']) == "Todo" ? 'is-activo' : '' ?>">
+            class="boton boton--filtro <?= $seleccionadas == "Todo" ? 'is-activo' : '' ?>">
             Todo
         </a>
         <?php
         foreach ($categoriasActivas as $categoria) { ?>
 
             <a href="<?= url ?>index.php?controller=productos&action=carta&pildora=<?= urlencode($categoria->getNombre()) ?>"
-                class="boton boton--filtro <?= ($_GET['pildora']) == $categoria->getNombre() ? 'is-activo' : '' ?>">
+                class="boton boton--filtro <?= $seleccionadas == $categoria->getNombre() ? 'is-activo' : '' ?>">
                 <?= texto($categoria->getNombre()) ?>
             </a>
         <?php }
@@ -96,6 +96,7 @@
                                         <form method="POST"
                                             action="<?= url ?>index.php?controller=productos&action=anadirCarrito">
                                             <input type="hidden" name="id" value="<?= (int) $producto->getId() ?>">
+                                            <input type="hidden" name="pildora" value="<?= texto($seleccionadas) ?>">
                                             <input type="hidden" name="cantidad" value="1">
                                             <button class="boton boton--primario boton--sm w-100" type="submit">
                                                 Añadir al carrito

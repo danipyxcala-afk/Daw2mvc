@@ -25,6 +25,7 @@ class ProductosController
         if (!isset($_GET['pildora'])) {
             $_GET['pildora'] = "Todo";
         }
+        $seleccionadas = $_GET['pildora'];
 
         //Clases individuales para filtros
         $categorias = CategoriasDAO::getAll();
@@ -41,7 +42,7 @@ class ProductosController
 
     public function carta()
     {
-        $seleccionadas = $_GET['pildora'] ?:"Todo" ;
+        $seleccionadas = $_GET['pildora'] ?? "Todo";
         $categorias = CategoriasDAO::getAll();
         $categoriasActivas = $this->getCategoriasActivas();
         $coloresCategorias = $this->getColoresCat();
@@ -163,7 +164,7 @@ class ProductosController
         }
 
         $_SESSION['aviso'] = "Producto añadido al carrito";
-        header("Location: " . url . "index.php?controller=productos&action=carta");
+        header("Location: " . url . "index.php?controller=productos&action=carta&pildora=" . urlencode($_POST['pildora'] ?? "Todo"));
         exit;
 
     }
